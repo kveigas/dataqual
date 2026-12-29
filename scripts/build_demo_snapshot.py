@@ -139,6 +139,13 @@ def build(output: Path, *, benchmarks: bool = True) -> dict[str, Any]:
                         "GET", f"/api/v1/benchmark/results?scenario_id={scenario}&seeds={seeds}"
                     )
 
+        # Judge audit: the reference result, and its votes as a ready-made upload example.
+        writer.capture("GET", "/api/v1/judge-audit/reference")
+        votes = client.get("/api/v1/judge-audit/reference/votes.csv")
+        if votes.status_code != 200:
+            raise RuntimeError(f"reference votes -> {votes.status_code}")
+        (output / "mt-bench-votes.csv").write_bytes(votes.content)
+
         health = client.get("/api/v1/health").json()
 
     manifest = {

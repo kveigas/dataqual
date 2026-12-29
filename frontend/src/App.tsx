@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 import { api, ConsensusRun, Dataset } from "./api";
 
@@ -54,6 +54,7 @@ function ConsensusPanel({ datasetId }: { datasetId: string }) {
 
 import { AnnotatorIntelligenceView } from "./components/AnnotatorIntelligenceView";
 import { BenchmarkView } from "./components/BenchmarkView";
+import { JudgeAuditView } from "./components/JudgeAuditView";
 import { DisagreementDiagnosticsView } from "./components/DisagreementDiagnosticsView";
 import { ReviewQueueView } from "./components/ReviewQueueView";
 import { LabelCollectionView } from "./components/LabelCollectionView";
@@ -134,7 +135,7 @@ function DatasetView({ dataset }: { dataset: Dataset }) {
     {activeTab === "overview" && (
       <>
         <section aria-labelledby="coverage-title"><div className="section-heading"><div><span className="section-kicker">Observed coverage · A</span><h3 id="coverage-title">Coverage and sparsity</h3></div><span className={`evidence-level ${evidence.data.evidence_level}`}>{evidence.data.evidence_level} evidence</span></div><div className="split"><dl><div><dt>Mean labels per item</dt><dd>{evidence.data.mean_annotations_per_item.toFixed(2)}</dd></div><div><dt>Median labels per item</dt><dd>{evidence.data.median_annotations_per_item.toFixed(1)}</dd></div><div><dt>One label</dt><dd>{evidence.data.items_with_1_annotation} items</dd></div><div><dt>Two labels</dt><dd>{evidence.data.items_with_2_annotations} items</dd></div><div><dt>Three or more</dt><dd>{evidence.data.items_with_3plus_annotations} items</dd></div></dl><dl>{Object.entries(evidence.data.class_counts).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value} · {(evidence.data.class_proportions[label] * 100).toFixed(1)}%</dd></div>)}</dl></div><p className="method-note">This describes observed assignments. It does not assume labels are missing at random.</p></section>
-        <section aria-labelledby="agreement-title"><div className="section-heading"><div><span className="section-kicker">Calculated / estimated · B/C</span><h3 id="agreement-title">Agreement</h3></div></div><div className="result-grid"><article className="result"><span>Raw percent agreement</span><strong>{showValue(agreement.data.dataset_agreement.value)}</strong><small>{interval(agreement.data.dataset_agreement)} · {String(agreement.data.dataset_agreement.support.pairable_items)} pairable items</small></article><article className="result"><span>Krippendorff’s Alpha · nominal</span><strong>{showValue(agreement.data.alpha.value)}</strong><small>{interval(agreement.data.alpha)} · {agreement.data.alpha.status}</small></article><article className="result"><span>Overlap graph</span><strong>{agreement.data.overlap.graph_edge_count} edges</strong><small>{agreement.data.overlap.connected_component_count} components · largest {agreement.data.overlap.largest_component_size}</small></article></div><label className="filter">Minimum shared items<input type="number" min="1" value={minimumOverlap} onChange={(event) => setMinimumOverlap(Math.max(1, Number(event.target.value) || 1))} /></label><div className="table-wrap" tabIndex={0} role="region" aria-label="Pairwise agreement table"><table><caption>Pairwise raw agreement on genuinely shared items</caption><thead><tr><th scope="col">Annotator pair</th><th scope="col">Agreement</th><th scope="col">Support</th><th scope="col">Evidence</th></tr></thead><tbody>{displayedPairs.map((pair) => <tr key={`${pair.annotator_a}-${pair.annotator_b}`} className={pair.shared_item_count < 20 ? "low-support" : ""}><th scope="row">{pair.annotator_a} / {pair.annotator_b}</th><td>{pair.raw_percent_agreement === null ? "—" : `${(pair.raw_percent_agreement * 100).toFixed(1)}%`}</td><td>N = {pair.shared_item_count}</td><td>{pair.evidence_level}</td></tr>)}</tbody></table>{visiblePairs.length > 10 && <div style={{ marginTop: "0.75rem", textAlign: "center" }}><button type="button" className="button-secondary" onClick={() => setShowAllPairs(!showAllPairs)} style={{ fontSize: "0.875rem", padding: "0.5rem 1rem", cursor: "pointer", backgroundColor: "#ffffff", color: "#111827", border: "1px solid #d1d5db", borderRadius: "0.375rem", fontWeight: 500 }}>{showAllPairs ? "Show fewer" : `View all ${visiblePairs.length} pairs`}</button></div>}</div></section>
+        <section aria-labelledby="agreement-title"><div className="section-heading"><div><span className="section-kicker">Calculated / estimated · B/C</span><h3 id="agreement-title">Agreement</h3></div></div><div className="result-grid"><article className="result"><span>Raw percent agreement</span><strong>{showValue(agreement.data.dataset_agreement.value)}</strong><small>{interval(agreement.data.dataset_agreement)} · {String(agreement.data.dataset_agreement.support.pairable_items)} pairable items</small></article><article className="result"><span>Krippendorff’s Alpha · nominal</span><strong>{showValue(agreement.data.alpha.value)}</strong><small>{interval(agreement.data.alpha)} · {agreement.data.alpha.status}</small></article><article className="result"><span>Overlap graph</span><strong>{agreement.data.overlap.graph_edge_count} edges</strong><small>{agreement.data.overlap.connected_component_count} components · largest {agreement.data.overlap.largest_component_size}</small></article></div><label className="filter">Minimum shared items<input type="number" min="1" value={minimumOverlap} onChange={(event) => setMinimumOverlap(Math.max(1, Number(event.target.value) || 1))} /></label><div className="table-wrap" tabIndex={0} role="region" aria-label="Pairwise agreement table"><table><caption>Pairwise raw agreement on genuinely shared items</caption><thead><tr><th scope="col">Annotator pair</th><th scope="col">Agreement</th><th scope="col">Support</th><th scope="col">Evidence</th></tr></thead><tbody>{displayedPairs.map((pair) => <tr key={`${pair.annotator_a}-${pair.annotator_b}`} className={pair.shared_item_count < 20 ? "low-support" : ""}><th scope="row">{pair.annotator_a} / {pair.annotator_b}</th><td>{pair.raw_percent_agreement === null ? "—" : `${(pair.raw_percent_agreement * 100).toFixed(1)}%`}</td><td>N = {pair.shared_item_count}</td><td>{pair.evidence_level}</td></tr>)}</tbody></table>{visiblePairs.length > 10 && <div className="center"><button type="button" className="quiet-button" onClick={() => setShowAllPairs(!showAllPairs)}>{showAllPairs ? "Show fewer" : `View all ${visiblePairs.length} pairs`}</button></div>}</div></section>
         <section aria-labelledby="gold-title"><div className="section-heading"><div><span className="section-kicker">Hard-gold diagnostics · B/C</span><h3 id="gold-title">Gold performance</h3></div><span className={`evidence-level ${gold.data.accuracy.evidence_level}`}>{gold.data.confusion.support} evaluated events</span></div>{gold.data.confusion.support === 0 ? <p className="method-note">No resolved hard gold supports accuracy or confusion metrics.</p> : <><div className="result-grid">{[["Gold accuracy", gold.data.accuracy], ["Macro precision", gold.data.macro_precision], ["Macro recall", gold.data.macro_recall], ["Macro F1", gold.data.macro_f1]].map(([label, result]) => { const typed = result as typeof gold.data.accuracy; return <article className="result" key={String(label)}><span>{String(label)}</span><strong>{showValue(typed.value)}</strong><small>{interval(typed)}</small></article>; })}</div><div className="table-wrap" tabIndex={0} role="region" aria-label="Gold confusion matrix"><table className="confusion"><caption>Confusion matrix · rows are authoritative gold, columns are submitted annotations · raw counts</caption><thead><tr><th scope="col">Gold ↓ / submitted →</th>{gold.data.confusion.labels.map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{gold.data.confusion.raw_counts.map((row, index) => <tr key={gold.data.confusion.labels[index]}><th scope="row">{gold.data.confusion.labels[index]}</th>{row.map((count, column) => <td key={gold.data.confusion.labels[column]}>{count}</td>)}</tr>)}</tbody></table></div></>}</section>
       </>
     )}
@@ -177,21 +178,10 @@ function Workspace() {
   return (
     <section className="panel workspace" aria-labelledby="workspace-title">
       <div className="eyebrow">Canonical evidence</div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-        <h2 id="workspace-title" style={{ margin: 0 }}>Datasets</h2>
+      <div className="workspace-heading">
+        <h2 id="workspace-title">Datasets</h2>
         {isDemo && (
-          <span
-            className="demo-badge"
-            style={{
-              backgroundColor: "#eff6ff",
-              color: "#1e40af",
-              padding: "0.25rem 0.75rem",
-              borderRadius: "9999px",
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              border: "1px solid #bfdbfe",
-            }}
-          >
+          <span className="demo-badge">
             SYNTHETIC DEMO DATA
           </span>
         )}
@@ -201,26 +191,24 @@ function Workspace() {
       {datasets.isError && <p role="alert" className="error">Datasets could not be loaded.</p>}
 
       {datasets.data?.length === 0 && (
-        <div style={{ padding: "1.5rem", backgroundColor: "#f9fafb", borderRadius: "0.5rem", border: "1px solid #e5e7eb", textAlign: "center", marginBottom: "1.5rem" }}>
-          <h3 style={{ marginTop: 0, marginBottom: "0.5rem", color: "#111827" }}>No Canonical Datasets Yet</h3>
-          <p style={{ color: "#374151", marginBottom: "1rem" }}>
+        <div className="review-empty center">
+          <h3>No Canonical Datasets Yet</h3>
+          <p>
             Explore DataQual's evidence engine using a deterministic synthetic dataset, or upload your own CSV/JSON annotation events.
           </p>
 
           {demoMutation.isPending ? (
-            <p role="status" style={{ fontWeight: 600, color: "#2563eb" }}>
+            <p role="status">
               Starting DataQual demo environment…
             </p>
           ) : demoMutation.isError ? (
             <div>
-              <p role="alert" className="error" style={{ color: "#dc2626", marginBottom: "0.75rem" }}>
+              <p role="alert" className="error">
                 Demo environment start failed: {demoMutation.error.message}
               </p>
               <button
                 type="button"
-                className="button-primary"
                 onClick={() => demoMutation.mutate()}
-                style={{ backgroundColor: "#2563eb", color: "#ffffff", padding: "0.5rem 1rem", borderRadius: "0.375rem", border: "none", cursor: "pointer" }}
               >
                 Retry Demo Bootstrap
               </button>
@@ -228,9 +216,7 @@ function Workspace() {
           ) : (
             <button
               type="button"
-              className="button-primary"
               onClick={() => demoMutation.mutate()}
-              style={{ backgroundColor: "#2563eb", color: "#ffffff", padding: "0.625rem 1.25rem", fontWeight: 600, borderRadius: "0.375rem", border: "none", cursor: "pointer" }}
             >
               Explore Demo Dataset
             </button>
@@ -239,8 +225,8 @@ function Workspace() {
       )}
 
       {(datasets.data?.length ?? 0) > 0 && (
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1rem" }}>
-          <label style={{ flex: 1 }}>
+        <div className="dataset-row">
+          <label>
             Dataset
             <select
               value={chosen?.dataset_id}
@@ -255,10 +241,9 @@ function Workspace() {
           </label>
           <button
             type="button"
-            className="button-secondary"
+            className="quiet-button"
             onClick={() => demoMutation.mutate()}
             disabled={demoMutation.isPending}
-            style={{ fontSize: "0.875rem", padding: "0.375rem 0.75rem" }}
           >
             {demoMutation.isPending ? "Loading Demo…" : "Load Synthetic Demo"}
           </button>
@@ -270,6 +255,37 @@ function Workspace() {
   );
 }
 
+const showsWorkspace = () => new URLSearchParams(window.location.hash.slice(1)).has("view");
+
+function WorkspacePage() {
+  return <>
+    <section className="intro"><div className="eyebrow">Annotation workspace</div><h1>Evidence before quality claims.</h1><p>DataQual traces coverage, agreement, consensus, annotator reliability and review priorities back to the original labels.</p></section>
+    <div className="layout"><Workspace /><details className="intake-disclosure"><summary>Import your annotation data <span>CSV or JSON, checked before it is accepted</span></summary><ImportPanel /></details></div>
+  </>;
+}
+
 export function App() {
-  return <><a className="skip-link" href="#main">Skip to workspace</a><header><div><span className="mark">DQ</span><strong>DataQual v4</strong></div><span className="phase">Annotation evidence workspace</span></header><main id="main"><section className="intro"><div className="eyebrow">Research-grade annotation evidence</div><h1>Evidence before quality claims.</h1><p>DataQual traces coverage, agreement, consensus sensitivity, annotator intelligence, and review prioritization back to immutable annotation events.</p></section><div className="layout"><details className="intake-disclosure"><summary>Import your annotation data <span>CSV / JSON · checksummed evidence</span></summary><ImportPanel /></details><Workspace /></div></main><footer>DataQual v4 · Review prioritization and synthetic benchmarking remain conditional on evidence and method assumptions.</footer></>;
+  const [workspace, setWorkspace] = useState(showsWorkspace);
+  useEffect(() => {
+    const update = () => {
+      if (window.location.hash === "#main") return; // the skip link
+      setWorkspace(showsWorkspace());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  useEffect(() => { document.title = workspace ? "Annotation workspace · DataQual" : "AI judge audit · DataQual"; }, [workspace]);
+  return <>
+    <header>
+      <a className="brand" href="#judge"><span className="mark">DQ</span>DataQual</a>
+      <nav aria-label="Main">
+        <a href="#judge" aria-current={workspace ? undefined : "page"}>AI judge audit</a>
+        <a href="#view=overview" aria-current={workspace ? "page" : undefined}>Annotation workspace</a>
+        <a href="https://github.com/kveigas/dataqual">Code</a>
+      </nav>
+    </header>
+    <main id="main">{workspace ? <WorkspacePage /> : <JudgeAuditView />}</main>
+    <footer>DataQual. Review rankings and synthetic benchmarks remain conditional on evidence and method assumptions.</footer>
+  </>;
 }

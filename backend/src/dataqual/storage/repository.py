@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from dataqual.provenance import canonical_json_bytes, git_identity, sha256_bytes, sha256_file
 from dataqual.schemas.core import DatasetManifest
 from dataqual.schemas.imports import DatasetDetail, ImportRecord, ProvenanceResponse
+from dataqual.storage.files import replace_path
 
 TRANSFORMATION_VERSION = "phase1-canonical-1.0.0"
 SAFE_FILENAME = re.compile(r"[^A-Za-z0-9._-]+")
@@ -141,7 +142,7 @@ class DatasetRepository:
         target = self.manifest_root / f"{record.import_id}.json"
         temporary = target.with_suffix(".json.tmp")
         temporary.write_bytes(canonical_json_bytes(record.model_dump(mode="json")))
-        os.replace(temporary, target)
+        replace_path(temporary, target)
 
     def get_import(self, import_id: str) -> ImportRecord | None:
         path = self.manifest_root / f"{import_id}.json"
@@ -222,7 +223,7 @@ class DatasetRepository:
             }
             (staging / "artifact_checksums.json").write_bytes(canonical_json_bytes(checksums))
             artifact_paths["artifact_checksums"] = "artifact_checksums.json"
-            os.replace(staging, final)
+            replace_path(staging, final)
             try:
                 with self.connection() as connection:
                     connection.execute("BEGIN TRANSACTION")

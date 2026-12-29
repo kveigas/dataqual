@@ -1,5 +1,15 @@
 # DataQual
 
+**Can you trust an AI judge?** DataQual checks an automated judge against real human votes and shows where it can label alone, where people are still needed, and how many human labels that takes.
+
+- **Checked against published results.** From the raw MT-Bench votes (3,355 human, 2,400 GPT-4) it reproduces all eight agreement figures in [Zheng et al. (2023)](https://arxiv.org/abs/2306.05685), with identical vote counts.
+- **Works on your data.** Upload a CSV of pairwise votes and get the same audit. Nothing is stored.
+- **Shows its uncertainty.** Every interval treats votes on the same prompt as related, and small files get a warning instead of a verdict.
+
+[Open the audit](https://kveigas.github.io/dataqual/) · [Methods and limits](docs/JUDGE_AUDIT.md) · [Evidence](docs/evidence/judge-audit/summary.md)
+
+The sections below describe the annotation workspace, which analyses categorical labels.
+
 > **Research-Grade AI Annotation Quality & Review Prioritization System**  
 > *Release Candidate `v4.0.0-rc1`*
 

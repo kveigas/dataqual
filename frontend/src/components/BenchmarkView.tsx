@@ -20,7 +20,7 @@ export const BenchmarkView: React.FC = () => {
 
   return (
     <section className="panel benchmark-research" aria-labelledby="benchmark-title">
-      <div className="eyebrow" style={{ color: "#d9534f", fontWeight: "bold" }}>
+      <div className="eyebrow">
         SYNTHETIC BENCHMARK RESEARCH
       </div>
       <h2 id="benchmark-title">Simulation & Review Prioritization Benchmark</h2>
@@ -69,20 +69,20 @@ export const BenchmarkView: React.FC = () => {
       {summary && (
         <div>
           <div className="summary-cards" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem", marginBottom: "1.5rem" }}>
-            <div style={{ background: "#f0f4f8", padding: "1rem", borderRadius: "6px" }}>
-              <div style={{ fontSize: "0.85rem", color: "#666" }}>Run ID</div>
+            <div style={{ background: "var(--surface-2)", padding: "1rem", borderRadius: "6px" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--ink-3)" }}>Run ID</div>
               <strong>{manifest?.benchmark_run_id}</strong>
             </div>
-            <div style={{ background: "#f0f4f8", padding: "1rem", borderRadius: "6px" }}>
-              <div style={{ fontSize: "0.85rem", color: "#666" }}>Review Unit</div>
+            <div style={{ background: "var(--surface-2)", padding: "1rem", borderRadius: "6px" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--ink-3)" }}>Review Unit</div>
               <strong>{summary.review_unit}</strong>
             </div>
-            <div style={{ background: "#f0f4f8", padding: "1rem", borderRadius: "6px" }}>
-              <div style={{ fontSize: "0.85rem", color: "#666" }}>Seeds Evaluated</div>
+            <div style={{ background: "var(--surface-2)", padding: "1rem", borderRadius: "6px" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--ink-3)" }}>Seeds Evaluated</div>
               <strong>{summary.seed_count} seeds</strong>
             </div>
-            <div style={{ background: "#f0f4f8", padding: "1rem", borderRadius: "6px" }}>
-              <div style={{ fontSize: "0.85rem", color: "#666" }}>ERV Config Hash</div>
+            <div style={{ background: "var(--surface-2)", padding: "1rem", borderRadius: "6px" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--ink-3)" }}>ERV Config Hash</div>
               <code style={{ fontSize: "0.75rem" }}>{manifest?.erv_config_hash.slice(0, 12)}...</code>
             </div>
           </div>
@@ -90,7 +90,7 @@ export const BenchmarkView: React.FC = () => {
           <h3>Multi-Seed Efficiency Metrics (Normalized AUREC@20%)</h3>
           <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "1.5rem" }}>
             <thead>
-              <tr style={{ borderBottom: "2px solid #ccc", textAlign: "left" }}>
+              <tr style={{ borderBottom: "2px solid var(--line-strong)", textAlign: "left" }}>
                 <th>Method</th>
                 <th>Mean Normalized AUREC@20%</th>
                 <th>Std Dev</th>
@@ -100,7 +100,7 @@ export const BenchmarkView: React.FC = () => {
             </thead>
             <tbody>
               {summary.methods.map((m) => (
-                <tr key={m} style={{ borderBottom: "1px solid #eee", fontWeight: m === "erv" ? "bold" : "normal" }}>
+                <tr key={m} style={{ borderBottom: "1px solid var(--line)", fontWeight: m === "erv" ? "bold" : "normal" }}>
                   <td><code>{m}</code> {m === "erv" && "(Target)"}</td>
                   <td>{(summary.method_aurec_means[m] || 0).toFixed(4)}</td>
                   <td>±{(summary.method_aurec_stds[m] || 0).toFixed(4)}</td>
@@ -114,7 +114,7 @@ export const BenchmarkView: React.FC = () => {
           <h3>Paired Method Comparisons (Baseline vs ERV)</h3>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
-              <tr style={{ borderBottom: "2px solid #ccc", textAlign: "left" }}>
+              <tr style={{ borderBottom: "2px solid var(--line-strong)", textAlign: "left" }}>
                 <th>Baseline Method</th>
                 <th>Mean Δ AUREC (ERV - Baseline)</th>
                 <th>95% Confidence Interval</th>
@@ -123,14 +123,14 @@ export const BenchmarkView: React.FC = () => {
             </thead>
             <tbody>
               {summary.paired_comparisons.map((pc) => (
-                <tr key={pc.baseline_method} style={{ borderBottom: "1px solid #eee" }}>
+                <tr key={pc.baseline_method} style={{ borderBottom: "1px solid var(--line)" }}>
                   <td><code>{pc.baseline_method}</code></td>
                   <td>{pc.mean_difference >= 0 ? `+${pc.mean_difference.toFixed(4)}` : pc.mean_difference.toFixed(4)}</td>
                   <td>{pc.ci_lower_95 === null || pc.ci_upper_95 === null ? "Insufficient seeds" : `[${pc.ci_lower_95.toFixed(4)}, ${pc.ci_upper_95.toFixed(4)}]`}</td>
                   <td>
-                    <span style={{ color: "green", fontWeight: "bold" }}>{pc.win_count}W</span> /{" "}
-                    <span style={{ color: "gray" }}>{pc.tie_count}T</span> /{" "}
-                    <span style={{ color: "red", fontWeight: "bold" }}>{pc.loss_count}L</span>
+                    <span style={{ color: "var(--accent-ink)", fontWeight: "bold" }}>{pc.win_count}W</span> /{" "}
+                    <span style={{ color: "var(--ink-3)" }}>{pc.tie_count}T</span> /{" "}
+                    <span style={{ color: "var(--bad-ink)", fontWeight: "bold" }}>{pc.loss_count}L</span>
                   </td>
                 </tr>
               ))}

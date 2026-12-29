@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { App } from "./App";
+
+beforeEach(() => { window.location.hash = "#view=overview"; });
 
 function renderApp() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

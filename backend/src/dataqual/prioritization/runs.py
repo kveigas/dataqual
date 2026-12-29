@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from dataqual.provenance import canonical_json_bytes, sha256_bytes
+from dataqual.storage.files import replace_path
 from dataqual.storage.repository import StorageError
 
 RUN_ID_PATTERN = r"run-[a-f0-9]{32}"
@@ -58,7 +59,7 @@ class ReviewRunStore:
             # Published runs are never updated.
             if target.exists():
                 raise StorageError("review run already exists")
-            os.replace(temporary, target)
+            replace_path(temporary, target)
         finally:
             temporary.unlink(missing_ok=True)
 

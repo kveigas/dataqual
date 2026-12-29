@@ -336,6 +336,38 @@ export interface QualityFlag {
   explanation: string;
 }
 
+const Estimate = z.object({
+  value: z.number(), lower: z.number().nullable(), upper: z.number().nullable(), n: z.number(), clusters: z.number(),
+});
+const JudgeAgreement = z.object({ judge_human: Estimate, human_human: Estimate.nullable(), difference: Estimate.nullable() });
+const JudgeAudit = z.object({
+  audit_version: z.string(), judge: z.string(), judges: z.array(z.string()), votes: z.number(),
+  human_votes: z.number(), human_raters: z.number(), items_judged: z.number(), items_compared: z.number(), prompts: z.number(),
+  agreement: JudgeAgreement, agreement_without_ties: JudgeAgreement,
+  categories: z.array(z.object({
+    category: z.string(), agreement: JudgeAgreement, inconsistent_rate: z.number(), adjusted_p: z.number().nullable(),
+    recommendation: z.enum(["judge_comparable", "keep_humans", "collect_more"]),
+  })),
+  position: z.object({ inconsistent: Estimate, agreement_consistent: Estimate, agreement_inconsistent: Estimate }).nullable(),
+  length: z.object({ judge_prefers_longer: Estimate, human_prefers_longer: Estimate, difference: Estimate }).nullable(),
+  replacement: z.object({
+    raters: z.number(), advantage_probability: z.number(),
+    results: z.array(z.object({ epsilon: z.number(), winning_rate: z.number(), passed: z.boolean() })),
+  }).nullable(),
+  rankings: z.array(z.object({
+    model: z.string(), human: Estimate, judge: Estimate, combined: Estimate, judge_minus_human: Estimate,
+    judge_weight: z.number(), label_saving: z.number(), human_variance: z.number(), judge_variance: z.number(),
+    covariance: z.number(), judged_items: z.number(),
+  })),
+  routing: z.object({
+    items: z.number(), judge_only: z.number(), human_only: z.number(), planned_share: z.number(), gain_over_judge: Estimate,
+    curve: z.array(z.object({ human_share: z.number(), routed: z.number(), random: z.number() })),
+  }).nullable(),
+  warnings: z.array(z.string()),
+});
+export type JudgeAudit = z.infer<typeof JudgeAudit>;
+export type Estimate = z.infer<typeof Estimate>;
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "";
 
 function getUrl(path: string): string {
@@ -532,6 +564,16 @@ export const api = {
       })}`,
       LabelCollectionPlan,
     ),
+  judgeAuditReference: () => {
+    warmUpLiveApi(API_BASE_URL);
+    return request("/api/v1/judge-audit/reference", JudgeAudit);
+  },
+  judgeAudit: (file: File, judge?: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (judge) form.append("judge", judge);
+    return request("/api/v1/judge-audit", JudgeAudit, { method: "POST", body: form });
+  },
   importFile: (file: File, config: object) => {
     const form = new FormData();
     form.append("file", file);

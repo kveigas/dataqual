@@ -35,6 +35,8 @@ from dataqual.consensus.models import (
 from dataqual.consensus.service import ConsensusNotFoundError
 from dataqual.descriptive import DescriptiveQueries
 from dataqual.ingestion import ImportLimitError, ImportService
+from dataqual.judge import JudgeAudit, VoteError, audit_votes, load_reference_votes, parse_votes
+from dataqual.judge.votes import reference_votes_csv
 from dataqual.prioritization.config import DEFAULT_ERV_CONFIG
 from dataqual.prioritization.evidence import RANKING_VERSION, REVIEW_DS_CONFIG, review_features
 from dataqual.prioritization.runs import ReviewRunQuotaError, ReviewRunStore, deterministic_run_id
@@ -682,6 +684,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         plan["items_returned"] = min(limit, len(plan["items"]))
         plan["items"] = plan["items"][:limit]
         return plan
+
+    # Judge audit. Uploaded votes are analysed in memory and never stored.
+    @lru_cache(maxsize=1)
+    def reference_audit() -> dict[str, Any]:
+        return audit_votes(load_reference_votes()).model_dump(mode="json")
+
+    @app.get("/api/v1/judge-audit/reference", response_model=JudgeAudit)
+    def get_reference_judge_audit() -> dict[str, Any]:
+        """GPT-4 against human raters on MT-Bench (public data, CC BY 4.0)."""
+        return reference_audit()
+
+    @app.get("/api/v1/judge-audit/reference/votes.csv")
+    def get_reference_votes() -> Response:
+        return Response(reference_votes_csv(), media_type="text/csv; charset=utf-8")
+
+    @app.post("/api/v1/judge-audit", response_model=JudgeAudit)
+    def create_judge_audit(
+        file: Annotated[UploadFile, File()],
+        judge: Annotated[str | None, Form(max_length=200)] = None,
+    ) -> JudgeAudit | JSONResponse:
+        content = file.file.read(resolved.max_upload_bytes + 1)
+        if len(content) > resolved.max_upload_bytes:
+            return _error(413, "votes_rejected", "the file is larger than the upload limit")
+        try:
+            return audit_votes(parse_votes(content), judge or None)
+        except VoteError as exc:
+            return _error(422, "votes_rejected", str(exc))
 
     @lru_cache(maxsize=24)
     def cached_benchmark(scenario_id: str, seeds: int) -> dict[str, Any]:
